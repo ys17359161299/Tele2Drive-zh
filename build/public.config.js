@@ -7,7 +7,7 @@ const base = pkg.build;
 
 module.exports = {
   ...base,
-  appId: 'com.dimzfrantic.tele2drive.public',
+  appId: 'com.ys17359161299.tele2drive.public',
   // baked into the packaged package.json; main.js uses it to pick a separate data folder
   extraMetadata: { variant: 'public' },
   productName: 'Tele2Drive Public',

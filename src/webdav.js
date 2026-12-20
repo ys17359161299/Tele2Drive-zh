@@ -57,7 +57,7 @@ class DriveServer {
   _fail(res, e) {
     const map = { ENOENT: 404, EEXIST: 412, EISDIR: 405, ENOTDIR: 409, EPERM: 403, EACCES: 403, EINVAL: 400 };
     const code = map[e.code] || 500;
-    if (code === 500) this.log('Error:', e.stack || e.message);
+    if (code === 500) this.log('错误：', e.stack || e.message);
     if (!res.headersSent) { res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8' }); }
     res.end(String(e.message || e));
   }
@@ -176,7 +176,7 @@ class DriveServer {
       }
     }
     if ((node.parts || []).some((x) => x.cx) && this.ganchos.podeAbrirCifrado && !this.ganchos.podeAbrirCifrado()) {
-      this.log('Encrypted file without the password on this PC:', node.path, '(enter the password in Options > Encryption)');
+      this.log('加密文件在此电脑没有密码：', node.path, '（请在「选项 > 加密」输入密码）');
       res.writeHead(403); return res.end('Encrypted file: the encryption password is missing on this PC');
     }
     const ext = path.extname(node.path).toLowerCase();
@@ -213,12 +213,12 @@ class DriveServer {
       }
       res.end();
     } catch (e) {
-      this.log('Failed to read', node.path, e.message);
+      this.log('读取失败', node.path, e.message);
       if (e && e.code === 'ENOENT' && !aborted && this.index.get(node.path)) {
         try {
           const manter = this.ganchos.antesDeApagar ? this.ganchos.antesDeApagar(node.path) : false;
           const removed = this.index.remove(node.path);
-          this.log(`Removed missing file from index (deleted on Telegram): ${node.path}`);
+          this.log(`已从索引移除缺失文件（Telegram 上已删除）：${node.path}`);
           if (!manter && removed.length > 1) this._deleteOrphans(removed).catch(() => {});
         } catch {}
       }
@@ -233,7 +233,7 @@ class DriveServer {
       // Some clients (rclone in direct mode) can send the file before the folder's MKCOL lands.
       // Create the missing parents instead of failing: a 409 here loses the whole upload.
       try { this.index.mkdirp(parentOf(p)); parent = this.index.get(parentOf(p)); } catch { parent = null; }
-      if (parent && parent.type === 'dir') this.log('Created missing folder for upload:', parentOf(p));
+      if (parent && parent.type === 'dir') this.log('已为上传创建缺失文件夹：', parentOf(p));
     }
     if (!parent || parent.type !== 'dir') { await this._readBody(req); res.writeHead(409); return res.end('Parent folder does not exist'); }
     const existing = this.index.get(p);
@@ -261,7 +261,7 @@ class DriveServer {
       };
       const fechar = async () => {
         const i = parts.length;
-        const caption = chave ? '🔒 Tele2Drive (encrypted file)' : `📁 ${p}${nPartes > 1 || (nPartes === null && i > 0) ? ` (part ${i + 1}${nPartes ? '/' + nPartes : ''})` : ''}`;
+        const caption = chave ? '🔒 Tele2Drive（加密文件）' : `📁 ${p}${nPartes > 1 || (nPartes === null && i > 0) ? `（第 ${i + 1}${nPartes ? '/' + nPartes : ''} 部分）` : ''}`;
         const r = await envio.concluir(caption);
         enviadoAntes += r.size;
         const x = ref ? { msgId: r.msgId, size: r.size, chat: ref, dono: true } : { msgId: r.msgId, size: r.size };
@@ -281,10 +281,10 @@ class DriveServer {
           if (noEnvio >= PART_SIZE) await fechar();
         }
       }
-      if (fim || req.aborted) throw new Error('Upload cancelled');
+      if (fim || req.aborted) throw new Error('上传已取消');
       if (envio && noEnvio > 0) await fechar();
       const recebido = parts.reduce((a, x) => a + x.size, 0);
-      if (total !== null && recebido !== total) throw new Error(`Incomplete upload (${recebido} of ${total} bytes)`);
+      if (total !== null && recebido !== total) throw new Error(`上传不完整（${recebido} / ${total} 字节）`);
     } catch (e) {
       if (envio) envio.cancelar();
       // desfaz o que já subiu
@@ -298,7 +298,7 @@ class DriveServer {
     const size = parts.reduce((a, x) => a + x.size, 0);
     const old = this.index.putFile(p, { size, parts });
     const seg = Math.max((Date.now() - t.started) / 1000, 0.1);
-    this.log(`Sent to Telegram: ${p} (${(size / 1048576).toFixed(1)} MB in ${Math.round(seg)} s${chave ? ', encrypted' : ''})`);
+    this.log(`已发送到 Telegram：${p}（${(size / 1048576).toFixed(1)} MB，用时 ${Math.round(seg)} 秒${chave ? '，已加密' : ''}）`);
     await this._deleteOrphans(old, this.carenciaApagar);
     res.writeHead(existing ? 204 : 201);
     res.end();
@@ -322,7 +322,7 @@ class DriveServer {
       grupos.get(k).add(x.msgId);
     }
     for (const [k, ids] of grupos) {
-      try { await this.storage.deleteMessages([...ids], k ? JSON.parse(k) : null); } catch (e) { this.log('Could not delete old messages', e.message); }
+      try { await this.storage.deleteMessages([...ids], k ? JSON.parse(k) : null); } catch (e) { this.log('无法删除旧消息', e.message); }
     }
   }
 

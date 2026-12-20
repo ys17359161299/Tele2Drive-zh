@@ -10,37 +10,40 @@ const { keyOf } = require('./index-store');
 const PASTA_RAIZ = '/Telegram';
 
 const CATEGORIAS = [
-  ['Photos', /^(jpe?g|png|gif|webp|bmp|heic|heif|tiff?|svg|ico|raw|cr2|nef|dng|psd)$/],
-  ['Videos', /^(mp4|mkv|avi|mov|wmv|flv|webm|m4v|3gp|ts|mts|m2ts|mpe?g|vob)$/],
-  ['Music', /^(mp3|wav|flac|aac|ogg|oga|opus|m4a|wma|aiff?|mid|midi)$/],
-  ['Documents', /^(pdf|docx?|xlsx?|xlsm|pptx?|txt|rtf|odt|ods|odp|csv|epub|mobi|azw3?|md|json|xml|html?|srt|ass)$/],
-  ['Programs', /^(exe|msi|msix|appx|apk|apks|xapk|apkm|aab|dmg|pkg|deb|rpm|appimage|bat|cmd|ps1|jar|sh|reg)$/],
-  ['Archives', /^(zip|rar|7z|tar|gz|tgz|bz2|xz|zst|iso|img|cab)$/],
+  ['照片', /^(jpe?g|png|gif|webp|bmp|heic|heif|tiff?|svg|ico|raw|cr2|nef|dng|psd)$/],
+  ['视频', /^(mp4|mkv|avi|mov|wmv|flv|webm|m4v|3gp|ts|mts|m2ts|mpe?g|vob)$/],
+  ['音乐', /^(mp3|wav|flac|aac|ogg|oga|opus|m4a|wma|aiff?|mid|midi)$/],
+  ['文档', /^(pdf|docx?|xlsx?|xlsm|pptx?|txt|rtf|odt|ods|odp|csv|epub|mobi|azw3?|md|json|xml|html?|srt|ass)$/],
+  ['程序', /^(exe|msi|msix|appx|apk|apks|xapk|apkm|aab|dmg|pkg|deb|rpm|appimage|bat|cmd|ps1|jar|sh|reg)$/],
+  ['压缩包', /^(zip|rar|7z|tar|gz|tgz|bz2|xz|zst|iso|img|cab)$/],
 ];
 
-// Folder names from the Portuguese build -> English build.
+// Folder names from Portuguese and English builds -> Chinese.
 // Only the index is renamed: no message is re-uploaded, moved or deleted on Telegram.
-const CATEGORIAS_ANTIGAS = { Fotos: 'Photos', 'Vídeos': 'Videos', 'Músicas': 'Music', Documentos: 'Documents', Programas: 'Programs', Compactados: 'Archives', Outros: 'Other' };
-const RE_CATEGORIA_ANTIGA = new RegExp('^' + PASTA_RAIZ + '/([^/]+)/(' + Object.keys(CATEGORIAS_ANTIGAS).join('|') + ')$');
+const CATEGORIAS_ANTIGAS = {
+  Fotos: '照片', 'Vídeos': '视频', 'Músicas': '音乐', Documentos: '文档', Programas: '程序', Compactados: '压缩包', Outros: '其他',
+  Photos: '照片', Videos: '视频', Music: '音乐', Documents: '文档', Programs: '程序', Archives: '压缩包', Other: '其他',
+};
+const RE_CATEGORIA_ANTIGA = new RegExp('^' + PASTA_RAIZ + '/([^/]+)/(' + Object.keys(CATEGORIAS_ANTIGAS).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')$');
 
 function categoria(nome, mime) {
   const ext = path.extname(nome || '').slice(1).toLowerCase();
   for (const [cat, re] of CATEGORIAS) if (re.test(ext)) return cat;
   const m = String(mime || '');
-  if (m.startsWith('image/')) return 'Photos';
-  if (m.startsWith('video/')) return 'Videos';
-  if (m.startsWith('audio/')) return 'Music';
-  if (/pdf|msword|officedocument|text\//.test(m)) return 'Documents';
-  if (/android\.package|msdownload|x-msi/.test(m)) return 'Programs';
-  if (/zip|rar|7z|compressed|tar/.test(m)) return 'Archives';
-  return 'Other';
+  if (m.startsWith('image/')) return '照片';
+  if (m.startsWith('video/')) return '视频';
+  if (m.startsWith('audio/')) return '音乐';
+  if (/pdf|msword|officedocument|text\//.test(m)) return '文档';
+  if (/android\.package|msdownload|x-msi/.test(m)) return '程序';
+  if (/zip|rar|7z|compressed|tar/.test(m)) return '压缩包';
+  return '其他';
 }
 
 /** Nome válido no Windows. */
 function nomeSeguro(s, padrao) {
   let n = String(s || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '');
   if (/^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(n)) n = '_' + n;
-  if (!n) n = padrao || 'unnamed';
+  if (!n) n = padrao || '未命名';
   if (n.length > 150) { const ext = path.extname(n).slice(0, 12); n = n.slice(0, 150 - ext.length) + ext; }
   return n;
 }
@@ -91,7 +94,7 @@ async function importarConversas(tg, index, conversas, { log, progresso, cancela
     c.lastId = maior;
     c.sinc = Date.now();
     index.changed();
-    if (log) log(`Sync: ${c.title} -> ${novos} new file(s).`);
+    if (log) log(`同步：${c.title} -> 新增 ${novos} 个文件。`);
   }
   return total;
 }
@@ -110,11 +113,11 @@ function migrarCategorias(index, log) {
   for (const p of alvos) {
     const m = p.match(RE_CATEGORIA_ANTIGA);
     const novo = `${PASTA_RAIZ}/${m[1]}/${CATEGORIAS_ANTIGAS[m[2]]}`;
-    if (index.get(novo)) { if (log) log(`Category migration: kept ${p} (${novo} already exists).`); continue; }
+    if (index.get(novo)) { if (log) log(`分类迁移：保留 ${p}（${novo} 已存在）。`); continue; }
     try { index.move(p, novo); movidos++; }
-    catch (e) { if (log) log(`Category migration failed for ${p}:`, e.message); }
+    catch (e) { if (log) log(`分类迁移失败 ${p}：`, e.message); }
   }
-  if (movidos && log) log(`Category migration: ${movidos} folder(s) renamed to English.`);
+  if (movidos && log) log(`分类迁移：已将 ${movidos} 个文件夹重命名为中文。`);
   return movidos;
 }
 
@@ -215,7 +218,7 @@ async function reconciliarMensagensPrincipal(tg, index, log, apagarOrfas) {
     removidos++;
     if (apagarOrfas && restos.length > 1) await apagarOrfas(restos).catch(() => {});
   }
-  if (removidos && log) log(`Main channel: ${removidos} file(s) deleted on Telegram removed from the drive.`);
+  if (removidos && log) log(`主频道：Telegram 上已删除的 ${removidos} 个文件已从磁盘移除。`);
   return removidos;
 }
 

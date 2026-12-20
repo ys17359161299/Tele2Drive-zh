@@ -18,11 +18,11 @@ function normalizaTelefone(p) {
   let s = String(p || '').trim();
   let d = s.replace(/[^0-9]/g, '');
   if (s.startsWith('00')) d = d.slice(2); // 00xx -> +xx
-  if (d.length < 8) throw new Error('Incomplete number. Include the country code, e.g. +1 555 000 0000');
+  if (d.length < 8) throw new Error('号码不完整。请带上国际区号，例如 +86 138 0000 0000');
   return '+' + d;
 }
 
-const comTempo = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timed out')), ms))]);
+const comTempo = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('超时')), ms))]);
 
 class Engine {
   /**
@@ -38,7 +38,7 @@ class Engine {
     this.saveConfig = saveConfig || (() => {});
     this.logLines = [];
     this.log = (...a) => {
-      const line = `[${new Date().toLocaleTimeString('en-US')}] ` + a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ');
+      const line = `[${new Date().toLocaleTimeString('zh-CN')}] ` + a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ');
       this.logLines.push(line); if (this.logLines.length > 300) this.logLines.shift();
       if (log) log(line);
       this._emit();
@@ -48,7 +48,7 @@ class Engine {
     this.index = new IndexStore(path.join(dataDir, 'indice.json'));
     this.server = null;
     this.mounter = new Mounter({ rclonePath, cacheDir: path.join(this._pastaCache(), 'cache'), log: this.log });
-    this.mounter.onUnexpectedExit = () => { this.miniaturas.parar(); this.log('The drive was unmounted unexpectedly.'); this._emit(); };
+    this.mounter.onUnexpectedExit = () => { this.miniaturas.parar(); this.log('磁盘被意外卸载。'); this._emit(); };
     this.miniaturas = new Miniaturas({ dir: dataDir, index: this.index, letra: () => (this.mounter.mode === 'rclone' ? this.mounter.letter : null), log: this.log, onChange: () => this._emit() });
     this.user = null;
     // reconectando | desconectado | aguardando-qr | aguardando-codigo | aguardando-senha | conectado | montado
@@ -111,7 +111,7 @@ class Engine {
   _newClient(session) {
     if (this.tg) this.tg.disconnect();
     const k = this._api();
-    if (!k) throw new Error('App key not configured.');
+    if (!k) throw new Error('尚未配置应用密钥。');
     const lim = this._limitePrevias();
     this.tg = new TelegramStorage({ apiId: k.apiId, apiHash: k.apiHash, session: session === undefined ? this.config.session : session, log: this.log, cacheDir: lim > 0 ? path.join(this._pastaCache(), 'previas') : null });
     if (this.tg.previas) this.tg.previas.limite = lim * 1024 * 1024;
@@ -143,7 +143,7 @@ class Engine {
 
   /** Liga a criptografia dos próximos envios. 1ª vez cria a chave; depois só confere a senha. */
   async ligarCifra(senha) {
-    if (!this.tg) throw new Error('Sign in to Telegram first.');
+    if (!this.tg) throw new Error('请先登录 Telegram。');
     await this.buscarMudancas().catch(() => {}); // outro PC pode já ter criado a chave
     let k;
     if (this.index.meta.cifra && this.tg.chave && !senha) k = this.tg.chave; // já desbloqueada neste PC
@@ -153,12 +153,12 @@ class Engine {
       k = r.chave;
       this.index.meta.cifra = r.cofre;
       this.index.changed();
-      this.log('Encryption key created. Keep the password: without it nobody can open the encrypted files.');
+      this.log('加密密钥已创建。请保管密码：没有它谁都打不开加密文件。');
     }
     this._guardarChave(k);
     this.config.cifrar = true;
     this.saveConfig(this.config);
-    this.log('Encryption on: the next uploaded files are encrypted.');
+    this.log('加密已开启：之后上传的文件会加密。');
     this._emit();
     return this._cifraInfo();
   }
@@ -166,29 +166,29 @@ class Engine {
   desligarCifra() {
     this.config.cifrar = false;
     this.saveConfig(this.config);
-    this.log('Encryption off for the next uploads (files already encrypted still open).');
+    this.log('之后的上传不再加密（已加密的文件仍可打开）。');
     this._emit();
     return this._cifraInfo();
   }
 
   /** Outro computador: digita a senha para abrir os arquivos cifrados. */
   desbloquearCifra(senha) {
-    if (!this.index.meta.cifra) throw new Error('No encrypted files in this account.');
+    if (!this.index.meta.cifra) throw new Error('此账号没有加密文件。');
     this._guardarChave(cifra.abrirCofre(this.index.meta.cifra, senha));
     this.saveConfig(this.config);
-    this.log('Encryption password accepted: the encrypted files open on this computer now.');
+    this.log('加密密码正确：加密文件现在可以在此电脑打开。');
     this._emit();
     return this._cifraInfo();
   }
 
   trocarSenhaCifra(atual, nova) {
-    if (!this.index.meta.cifra) throw new Error('Encryption is not turned on yet.');
+    if (!this.index.meta.cifra) throw new Error('加密尚未开启。');
     const k = cifra.abrirCofre(this.index.meta.cifra, atual);
     this.index.meta.cifra = cifra.embrulhar(k, nova);
     this.index.changed();
     this._guardarChave(k);
     this.saveConfig(this.config);
-    this.log('Encryption password changed.');
+    this.log('加密密码已更改。');
     this._emit();
     return this._cifraInfo();
   }
@@ -213,8 +213,8 @@ class Engine {
   async setApiKey(apiId, apiHash) {
     const id = String(apiId || '').trim();
     const hash = String(apiHash || '').trim().toLowerCase();
-    if (!/^\d{5,12}$/.test(id)) throw new Error('api_id must be 5 to 12 digits.');
-    if (!/^[0-9a-f]{32}$/.test(hash)) throw new Error('api_hash must be 32 hexadecimal characters (0-9, a-f).');
+    if (!/^\d{5,12}$/.test(id)) throw new Error('api_id 必须是 5 到 12 位数字。');
+    if (!/^[0-9a-f]{32}$/.test(hash)) throw new Error('api_hash 必须是 32 位十六进制字符（0-9、a-f）。');
     const mudou = String(this.config.apiId || '') !== id || String(this.config.apiHash || '') !== hash;
     this.config.apiId = id;
     this.config.apiHash = hash;
@@ -281,8 +281,8 @@ class Engine {
    * até conseguir. Só pede login de novo se o Telegram disser que a sessão foi encerrada.
    */
   async resume() {
-    if (!this._api() || !this.config.session) { this.log(`No saved login (key: ${this._api() ? 'ok' : 'missing'}, session: ${this.config.session ? 'ok' : 'empty'}). Showing login.`); this.status = 'desconectado'; this._emit(); return false; }
-    this.log('Signing in with the saved login...');
+    if (!this._api() || !this.config.session) { this.log(`没有已保存的登录（密钥：${this._api() ? '有' : '无'}，会话：${this.config.session ? '有' : '空'}）。显示登录页。`); this.status = 'desconectado'; this._emit(); return false; }
+    this.log('正在使用已保存的登录…');
     this.status = 'reconectando';
     this._emit();
     for (let t = 0; this.status === 'reconectando'; t++) {
@@ -291,7 +291,7 @@ class Engine {
         await comTempo(this.tg.connect(), 25000);
         const r = await comTempo(this.tg.sessaoValida(), 25000);
         if (r === false) {
-          this.log('Telegram ended this session (removed under Devices?). Sign in again.');
+          this.log('Telegram 已结束此会话（是否在「设备」里移除了？）。请重新登录。');
           this.config.session = ''; this.saveConfig(this.config);
           this.status = 'desconectado'; this._emit();
           return false;
@@ -303,7 +303,7 @@ class Engine {
         if (this.status !== 'reconectando') return false;
         const seg = Math.min(5 * (t + 1), 30);
         this._semRede = true;
-        this.log(`No connection to Telegram (${e.errorMessage || e.message}). Retrying in ${seg}s...`);
+        this.log(`无法连接 Telegram（${e.errorMessage || e.message}）。${seg} 秒后重试…`);
         this._emit();
         await new Promise((res) => { this._acordar = res; setTimeout(res, seg * 1000); });
       } finally { this._semRede = this.status === 'reconectando' && this._semRede; }
@@ -327,7 +327,7 @@ class Engine {
     await this.tg.connect();
     const r = await this.tg.sendCode(phone);
     this.status = 'aguardando-codigo';
-    this.log('Code sent to', phone, r.viaApp ? '(in the Telegram app)' : '(by SMS)');
+    this.log('验证码已发送到', phone, r.viaApp ? '（Telegram 应用）' : '（短信）');
     this._emit();
     return r;
   }
@@ -350,15 +350,15 @@ class Engine {
     this.config.session = this.tg.sessionString();
     // com tempo limite: se o Telegram não responder (ex.: app fechado à força há pouco), tenta de novo
     this.user = await comTempo(this.tg.me(), 30000);
-    this.log('Signed in as', this.user.name || this.user.phone);
+    this.log('已登录为', this.user.name || this.user.phone);
     const ch = await comTempo(this.tg.ensureChannel(this.config.channel), 60000);
-    if (ch.created) this.log('Private channel created:', ch.title);
-    else this.log('Using channel:', ch.title || this.config.channel?.title);
+    if (ch.created) this.log('已创建私有频道：', ch.title);
+    else this.log('使用频道：', ch.title || this.config.channel?.title);
     this.config.channel = { id: ch.id, hash: ch.hash, title: ch.title || this.config.channel?.title || 'Tele2Drive' };
     this.saveConfig(this.config);
     await this._loadIndex(ch.created);
     this._carregarChave();
-    if (this.index.meta.cifra && !this.tg.chave) this.log('This account has encrypted files: enter the password in Options > Encryption to open them on this computer.');
+    if (this.index.meta.cifra && !this.tg.chave) this.log('此账号有加密文件：请在「选项 > 加密」输入密码，才能在此电脑打开。');
     this.status = 'conectado';
     await this._startServer();
     this._iniciarTimers();
@@ -378,12 +378,12 @@ class Engine {
           this._gravarBase(remoto.data);
           this.config.lastBackupMsgId = remoto.msgId;
           this.saveConfig(this.config);
-          this.log(`Index restored from Telegram (${this.index.stats().files} files).`);
+          this.log(`已从 Telegram 恢复索引（${this.index.stats().files} 个文件）。`);
         } else this._aplicarRemoto(remoto);
       }
-    } catch (e) { this.log('Could not read the index from the channel:', e.message); }
+    } catch (e) { this.log('无法从频道读取索引：', e.message); }
     migrarCategorias(this.index, this.log);
-    this.log(`Index: ${this.index.stats().files} files, ${this.index.stats().dirs} folders.`);
+    this.log(`索引：${this.index.stats().files} 个文件，${this.index.stats().dirs} 个文件夹。`);
   }
 
   // ---------- Vários computadores: o índice no canal é mesclado com o local ----------
@@ -409,7 +409,7 @@ class Engine {
     if (prevParts.length) this.apagarOrfas(prevParts).catch(() => {});
     this._carregarChave();
     const depois = this.index.stats().files;
-    this.log(`Changes from another computer applied (${depois - antes >= 0 ? '+' : ''}${depois - antes} files).`);
+    this.log(`已应用另一台电脑的改动（${depois - antes >= 0 ? '+' : ''}${depois - antes} 个文件）。`);
     this._emit();
   }
 
@@ -445,7 +445,7 @@ class Engine {
   }
 
   async listarConversas() {
-    if (!this.tg) throw new Error('Sign in to Telegram first.');
+    if (!this.tg) throw new Error('请先登录 Telegram。');
     const pastaIds = new Set(Object.values(this.index.meta.pastas || {}).map((e) => String(e.ref.id)));
     const lista = (await this.tg.listarConversas()).filter((c) => !(c.ref.type === 'channel' && (pastaIds.has(String(c.ref.id)) || (c.kind === 'canal' && c.criador && c.privado))));
     const salvas = this.index.meta.sync?.chats;
@@ -497,11 +497,11 @@ class Engine {
     if (this._sync) return this._sync;
     this._sync = (async () => {
       try {
-        await this.buscarMudancas().catch((e) => this.log('Could not check for changes:', e.message));
-        await this.cicloPastas(true).catch((e) => this.log('Folders:', e.errorMessage || e.message));
+        await this.buscarMudancas().catch((e) => this.log('无法检查改动：', e.message));
+        await this.cicloPastas(true).catch((e) => this.log('文件夹：', e.errorMessage || e.message));
         const chats = Object.values(this.index.meta.sync?.chats || {}).filter((c) => c.on);
         if (!chats.length) { this.index.meta.sync = this.index.meta.sync || {}; this.index.meta.sync.ultimo = Date.now(); this.index.changed(); return 0; }
-        this.log(`Sincronizando ${chats.length} conversa(s)...`);
+        this.log(`正在同步 ${chats.length} 个会话…`);
         this._emit();
         const n = await importarConversas(this.tg, this.index, chats, {
           log: this.log,
@@ -510,10 +510,10 @@ class Engine {
         });
         this.index.meta.sync.ultimo = Date.now();
         this.index.changed();
-        this.log(`Sync finished: ${n} new file(s) in the drive (Telegram folder).`);
+        this.log(`同步完成：磁盘新增 ${n} 个文件（Telegram 文件夹）。`);
         return n;
       } catch (e) {
-        this.log('Sync failed:', e.errorMessage || e.message);
+        this.log('同步失败：', e.errorMessage || e.message);
         throw e;
       } finally { this._sync = null; this._syncProg = null; this._emit(); }
     })();
@@ -523,7 +523,7 @@ class Engine {
   _iniciarTimers() {
     this._pararTimers();
     this._parando = false;
-    this._tBusca = setInterval(() => { if (!this._sync) this.buscarMudancas().catch((e) => this.log('Change check failed:', e.message)); }, 60 * 1000);
+    this._tBusca = setInterval(() => { if (!this._sync) this.buscarMudancas().catch((e) => this.log('检查改动失败：', e.message)); }, 60 * 1000);
     // sincronização automática: a cada X minutos ou todo dia num horário (Sincronizar > agenda)
     this._inicioTimers = Date.now();
     const auto = () => {
@@ -534,7 +534,7 @@ class Engine {
     };
     this._tSync = setInterval(auto, 30 * 1000);
     this._tSync1 = setTimeout(auto, 21 * 1000);
-    const pastas = () => { if (!this._sync) this.cicloPastas(false).catch((e) => this.log('Folders:', e.errorMessage || e.message)); };
+    const pastas = () => { if (!this._sync) this.cicloPastas(false).catch((e) => this.log('文件夹：', e.errorMessage || e.message)); };
     this._tPastas = setInterval(pastas, 2 * 60 * 1000);
     this._tPastas1 = setTimeout(pastas, 10 * 1000);
   }
@@ -570,7 +570,7 @@ class Engine {
 
   reativarPasta(chave) {
     const e = this.pastas.reativar(chave);
-    this.log(`Folder ${e.path} back in the drive (channel "${e.title}").`);
+    this.log(`文件夹 ${e.path} 已回到磁盘（频道「${e.title}」）。`);
     this.cicloPastas(false).catch(() => {});
     return this._syncInfo();
   }
@@ -592,11 +592,11 @@ class Engine {
       ganchos: { chaveCifra: () => (this.config.cifrar && this.tg && this.tg.chave) || null, podeAbrirCifrado: () => !!(this.tg && this.tg.chave), canalPara: (p) => pa.canalPara(p), aoCriarPasta: (p) => pa.aoCriarPasta(p), aoMover: (a, b, c) => pa.aoMover(a, b, c), antesDeApagar: (p) => pa.antesDeApagar(p), aoListar: (arqs) => { if (this.tg) this.tg.preaquecer(arqs); this.miniaturas.priorizar(arqs); } },
     });
     await this.server.listen(0);
-    this.log('Local server ready on port', this.server.port);
+    this.log('本地服务器已在端口就绪', this.server.port);
   }
 
   async mount(letter) {
-    if (!this.server) throw new Error('Sign in to Telegram first.');
+    if (!this.server) throw new Error('请先登录 Telegram。');
     if (this.mounter.letter) return this.state();
     if (letter) { this.config.letter = letter; this.saveConfig(this.config); }
     else {
@@ -609,7 +609,7 @@ class Engine {
     this.status = 'montado';
     if (r.mode === 'rclone' && this.config.miniaturas !== false) this.miniaturas.iniciar();
     this._limparDisco(r.mode === 'rclone' && this.config.modoEnvio === 'cache');
-    this.log(`Drive ${r.letter}: mounted (${r.mode === 'rclone' ? 'full mode' : 'native mode'}).`);
+    this.log(`磁盘 ${r.letter}: 已挂载（${r.mode === 'rclone' ? '完整模式' : '原生模式'}）。`);
     this._emit();
     return this.state();
   }
@@ -628,23 +628,23 @@ class Engine {
       const dirs = new Set([path.join(this.mounter.cacheDir), path.join(this.dataDir, 'cache')]);
       let total = { apagados: 0, bytes: 0, mantidas: 0 };
       for (const d of dirs) { const r = await limparCacheAntigo(d, manter); total.apagados += r.apagados; total.bytes += r.bytes; total.mantidas += r.mantidas; }
-      if (total.apagados) this.log(`Disk space freed: ${(total.bytes / 1073741824).toFixed(1)} GB of old cache deleted.`);
-      if (total.mantidas) this.log(`${total.mantidas} old cache folder(s) have unfinished uploads; kept on disk.`);
+      if (total.apagados) this.log(`已释放磁盘空间：删除了 ${(total.bytes / 1073741824).toFixed(1)} GB 旧缓存。`);
+      if (total.mantidas) this.log(`${total.mantidas} 个旧缓存文件夹有未完成的上传，已保留。`);
       await fs.promises.rm(path.join(this.dataDir, 'temp'), { recursive: true, force: true }).catch(() => {});
-    } catch (e) { this.log('Could not clean the old cache:', e.message); }
+    } catch (e) { this.log('无法清理旧缓存：', e.message); }
   }
 
   async unmount() {
     this.miniaturas.parar();
     await this.mounter.unmount();
     if (this.status === 'montado') this.status = 'conectado';
-    this.log('Drive unmounted.');
+    this.log('磁盘已卸载。');
     this._emit();
   }
 
   async limparPrevias() {
     if (this.tg && this.tg.previas) await this.tg.previas.limpar();
-    this.log('Read cache cleared.');
+    this.log('读取缓存已清除。');
     this._emit();
   }
 
@@ -707,7 +707,7 @@ class Engine {
 
   _scheduleBackup() {
     clearTimeout(this._backupTimer);
-    this._backupTimer = setTimeout(() => this.backupNow().catch((e) => this.log('Index backup failed:', e.message)), 30000);
+    this._backupTimer = setTimeout(() => this.backupNow().catch((e) => this.log('索引备份失败：', e.message)), 30000);
   }
 
   backupNow() {
@@ -718,7 +718,7 @@ class Engine {
       try {
         const remoto = await this.tg.findLatestIndex(this.config.lastBackupMsgId);
         if (remoto && !remoto.igual) this._aplicarRemoto(remoto);
-      } catch (e) { this.log('Could not check the channel index:', e.message); }
+      } catch (e) { this.log('无法检查频道索引：', e.message); }
       const old = this.config.lastBackupMsgId;
       const json = this.index.toJSON();
       const id = await this.tg.backupIndex(json);
@@ -727,7 +727,7 @@ class Engine {
       this.saveConfig(this.config);
       this._gravarBase(json);
       if (old && old !== id) await this.tg.deleteMessages([old]).catch(() => {});
-      this.log('Index saved to Telegram (rev', this.index.rev + ').');
+      this.log('索引已保存到 Telegram（rev', this.index.rev + '）。');
     }).finally(() => { this._backingUp = false; });
   }
 

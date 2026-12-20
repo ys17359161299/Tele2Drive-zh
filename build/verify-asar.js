@@ -1,4 +1,4 @@
-// Inspects a packaged app.asar: confirms the English build and whether an app key is bundled.
+// Inspects a packaged app.asar: confirms the Chinese build and whether an app key is bundled.
 //
 //   node build/verify-asar.js            personal build  (dist\win-unpacked, key expected)
 //   node build/verify-asar.js --public   public build    (dist-public\win-unpacked, no key)
@@ -18,12 +18,12 @@ const sync = get('/src/sync.js');
 const webdav = get('/src/webdav.js');
 const mount = get('/src/mount.js');
 const pastas = get('/src/pastas.js');
-console.log('upload self-heal :', webdav.includes('Created missing folder for upload'));
+console.log('upload self-heal :', webdav.includes('已为上传创建缺失文件夹'));
 console.log('rclone temp-dir  :', mount.includes('--temp-dir='));
-console.log('folder list fix  :', pastas.includes('removed from the folder list'));
+console.log('folder list fix  :', pastas.includes('已从文件夹列表移除'));
 console.log('remove from list :', pastas.includes('esquecer(') && get('/main.js').includes('esquecerPasta'));
 const appjs = get('/renderer/app.js'), htmlTela = get('/renderer/index.html');
-console.log('first-run key UI :', appjs.includes('modo-chave') && htmlTela.includes('Change app key'));
+console.log('first-run key UI :', appjs.includes('modo-chave') && htmlTela.includes('更换应用密钥'));
 console.log('key check wired  :', get('/main.js').includes('validarChaveApi') && appjs.includes('validarChaveApi'));
 const pkg = JSON.parse(get('/package.json'));
 
@@ -32,16 +32,16 @@ console.log('asar             :', asarPath);
 console.log('files in asar    :', files.length);
 console.log('app key bundled  :', hasKey, pub ? '(must be false)' : '(must be true)');
 console.log('html lang        :', (html.match(/<html lang="([^"]+)"/) || [])[1]);
-console.log('english heading  :', html.includes('Sign in to'));
+console.log('chinese heading  :', html.includes('登录'));
 console.log('key form present :', html.includes('id="btSalvarChave"'));
 console.log('login key form   :', html.includes('id="btSalvarChaveLogin"'));
 console.log('app.js locales   :', [...new Set(app.match(/toLocaleString\('([\w-]+)'/g) || [])].join(' '));
-console.log('categories       :', (sync.match(/\['(Photos|Videos|Music|Documents|Programs|Archives)'/g) || []).join(' '));
+console.log('categories       :', (sync.match(/\['(照片|视频|音乐|文档|程序|压缩包)'/g) || []).join(' '));
 console.log('name / version   :', pkg.name, pkg.version);
 console.log('variant marker   :', pkg.variant || '(none)');
 
-const ok = hasKey === !pub && (html.match(/<html lang="([^"]+)"/) || [])[1] === 'en'
-  && html.includes('Sign in to') && html.includes('id="btSalvarChave"') && !/pt-BR/.test(app);
+const ok = hasKey === !pub && (html.match(/<html lang="([^"]+)"/) || [])[1] === 'zh-CN'
+  && html.includes('登录') && html.includes('id="btSalvarChave"') && !/pt-BR/.test(app);
 console.log('');
 console.log(ok ? 'RESULT: OK' : 'RESULT: FAILED');
 process.exit(ok ? 0 : 1);

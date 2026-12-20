@@ -1,24 +1,26 @@
 {
   "name": "tele2drive",
-  "version": "0.11.1",
-  "description": "Tele2Drive - use Telegram as an unlimited drive on Windows",
+  "version": "0.12.0",
+  "description": "Tele2Drive 中文版 — 把 Telegram 变成 Windows 无限网盘",
   "main": "main.js",
-  "author": "dimzfrantic",
+  "author": "ys17359161299",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "scripts": {
     "start": "electron .",
     "test": "node test/test-envio-cifra.js && node test/test-sync.js && node test/test-pastas.js && node test/test-login-cache.js && node test/test-icones.js && node test/test-parent-folder.js && node test/test-atualizacao.js && node test/test-drive.js",
+    "test:ci": "node test/test-envio-cifra.js && node test/test-sync.js && node test/test-pastas.js && node test/test-login-cache.js && node test/test-icones.js && node test/test-parent-folder.js && node test/test-atualizacao.js",
     "test:ui": "electron build/verify-login-flow.js && electron build/verify-update-banner.js",
+    "vendor": "node build/baixar-vendor.js",
     "dist": "npm run dist:personal && npm run dist:public",
     "clean": "node build/limpar.js",
     "dist:personal": "node build/limpar-dist.js && electron-builder --win nsis portable && node build/limpar-dist.js && node build/limpar.js",
     "dist:public": "node build/limpar-dist.js && electron-builder --win nsis portable --config build/public.config.js && node build/limpar-dist.js && node build/limpar.js"
   },
   "build": {
-    "appId": "com.dimzfrantic.tele2drive",
+    "appId": "com.ys17359161299.tele2drive",
     "productName": "Tele2Drive",
-    "copyright": "Modified by dimzfrantic - based on Xerife TeleDisco by Xerife Tech",
+    "copyright": "Chinese fork — based on Tele2Drive by dimzfrantic and Xerife TeleDisco by Xerife Tech",
     "files": [
       "main.js",
       "preload.js",
@@ -57,6 +59,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Tele2Drive",
+      "installerLanguages": ["zh_CN", "en_US"],
+      "language": "2052",
       "artifactName": "Tele2Drive-${version}-setup.${ext}"
     },
     "portable": {

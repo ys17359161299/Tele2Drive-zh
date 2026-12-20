@@ -28,10 +28,10 @@ const tg = {
 
 (async () => {
   // categorias
-  assert.strictEqual(categoria('a.EXE'), 'Programs');
-  assert.strictEqual(categoria('x', 'video/mp4'), 'Videos');
-  assert.strictEqual(categoria('x.rar'), 'Archives');
-  assert.strictEqual(categoria('x.qqq'), 'Other');
+  assert.strictEqual(categoria('a.EXE'), '程序');
+  assert.strictEqual(categoria('x', 'video/mp4'), '视频');
+  assert.strictEqual(categoria('x.rar'), '压缩包');
+  assert.strictEqual(categoria('x.qqq'), '其他');
   assert.strictEqual(nomeSeguro('a:b?c.'), 'a_b_c');
 
   const index = new IndexStore(path.join(tmp, 'i.json'));
@@ -40,33 +40,33 @@ const tg = {
   const n1 = await importarConversas(tg, index, [chat]);
   assert.strictEqual(n1, 5, 'deveria importar 5 arquivos');
   const raiz = '/Telegram/Mensagens Salvas';
-  assert.ok(index.get(raiz + '/Photos/foto_1.jpg'));
-  assert.ok(index.get(raiz + '/Programs/App Legal.apk'));
-  assert.ok(index.get(raiz + '/Documents/contrato.pdf'));
-  assert.ok(index.get(raiz + '/Documents/contrato (2).pdf'), 'repeated name becomes (2)');
-  assert.ok(index.get(raiz + '/Videos/filme_parte 1_.mkv'), 'invalid Windows name fixed');
+  assert.ok(index.get(raiz + '/照片/foto_1.jpg'));
+  assert.ok(index.get(raiz + '/程序/App Legal.apk'));
+  assert.ok(index.get(raiz + '/文档/contrato.pdf'));
+  assert.ok(index.get(raiz + '/文档/contrato (2).pdf'), 'repeated name becomes (2)');
+  assert.ok(index.get(raiz + '/视频/filme_parte 1_.mkv'), 'invalid Windows name fixed');
   assert.strictEqual(chat.lastId, 15);
-  const foto = index.get(raiz + '/Photos/foto_1.jpg');
+  const foto = index.get(raiz + '/照片/foto_1.jpg');
   assert.deepStrictEqual(foto.parts[0], { msgId: 10, size: 1000, chat: { type: 'self' }, thumb: 'y' });
   assert.strictEqual(foto.mtime, 1700000000 * 1000, 'data do arquivo = data da mensagem');
   console.log('OK: importa e organiza por pastas');
 
   // de novo: nada duplicado; mesmo apagando lastId (varre tudo), reconhece o que já veio
   chat.lastId = 0;
-  index.move(raiz + '/Programs/App Legal.apk', '/App renomeado.apk');
+  index.move(raiz + '/程序/App Legal.apk', '/App renomeado.apk');
   const n2 = await importarConversas(tg, index, [chat]);
   assert.strictEqual(n2, 0, 'não pode duplicar (nem o que foi movido/renomeado)');
   msgs.push({ id: 20, date: 1700001000, info: { name: 'novo.zip', size: 10, mime: 'application/zip' } });
   const n3 = await importarConversas(tg, index, [chat]);
   assert.strictEqual(n3, 1);
-  assert.ok(index.get(raiz + '/Archives/novo.zip'));
+  assert.ok(index.get(raiz + '/压缩包/novo.zip'));
   console.log('OK: sincronização incremental sem duplicar');
 
   // apagar arquivo importado NÃO apaga mensagem da conversa original; do canal sim
   const apagadas = [];
   const srv = new DriveServer({ index, storage: { deleteMessages: async (ids) => apagadas.push(...ids) }, tmpDir: tmp, token: 'x', log: () => {} });
   index.putFile('/meu.txt', { size: 3, parts: [{ msgId: 999, size: 3 }] });
-  await srv._deleteOrphans(index.remove(raiz + '/Photos/foto_1.jpg'));
+  await srv._deleteOrphans(index.remove(raiz + '/照片/foto_1.jpg'));
   await srv._deleteOrphans(index.remove('/meu.txt'));
   assert.deepStrictEqual(apagadas, [999], 'só a mensagem do canal do TeleDisco pode ser apagada');
   console.log('OK: apagar na unidade não apaga a mensagem original');
@@ -130,14 +130,24 @@ const tg = {
   mi.putFile('/Telegram/Chat A/Vídeos/clipe.mp4', { size: 4, parts: [{ msgId: 78, size: 4 }] });
   mi.putFile('/Fotos/da-raiz.jpg', { size: 5, parts: [{ msgId: 79, size: 5 }] }); // pasta do usuário: não pode mexer
   const movidos = migrarCategorias(mi, null);
-  assert.strictEqual(movidos, 2, 'as duas categorias em português viram inglês');
-  assert.ok(mi.get('/Telegram/Chat A/Photos/velha.jpg'), 'arquivo migrado junto com a pasta');
-  assert.ok(mi.get('/Telegram/Chat A/Videos/clipe.mp4'));
+  assert.strictEqual(movidos, 2, '葡萄牙语分类文件夹会改成中文');
+  assert.ok(mi.get('/Telegram/Chat A/照片/velha.jpg'), 'arquivo migrado junto com a pasta');
+  assert.ok(mi.get('/Telegram/Chat A/视频/clipe.mp4'));
   assert.ok(!mi.get('/Telegram/Chat A/Fotos/velha.jpg'));
   assert.ok(mi.get('/Fotos/da-raiz.jpg'), 'pasta da raiz criada pelo usuário fica intacta');
-  assert.strictEqual(mi.get('/Telegram/Chat A/Photos/velha.jpg').parts[0].msgId, 77, 'mesma mensagem, sem reenvio');
+  assert.strictEqual(mi.get('/Telegram/Chat A/照片/velha.jpg').parts[0].msgId, 77, 'mesma mensagem, sem reenvio');
   assert.strictEqual(migrarCategorias(mi, null), 0, 'segunda execução não faz nada (idempotente)');
-  console.log('OK: migração das categorias para inglês (idempotente)');
+
+  const miEn = new IndexStore(path.join(tmp, 'mig-en.json'));
+  miEn.mkdirp('/Telegram/Chat B/Photos', true);
+  miEn.mkdirp('/Telegram/Chat B/Archives', true);
+  miEn.putFile('/Telegram/Chat B/Photos/old.jpg', { size: 2, parts: [{ msgId: 80, size: 2 }] });
+  miEn.putFile('/Telegram/Chat B/Archives/old.zip', { size: 2, parts: [{ msgId: 81, size: 2 }] });
+  assert.strictEqual(migrarCategorias(miEn, null), 2, '英语分类文件夹也会改成中文');
+  assert.ok(miEn.get('/Telegram/Chat B/照片/old.jpg'));
+  assert.ok(miEn.get('/Telegram/Chat B/压缩包/old.zip'));
+  assert.strictEqual(migrarCategorias(miEn, null), 0, '英语迁移同样幂等');
+  console.log('OK: 分类文件夹迁移到中文（幂等）');
 
   // 6) infoMidia: GIF and round video note allowed only in folder channels (incluirCurtos), skipped in sync chats
   const mkDocMsg = (id, mimeType, attributes) => ({

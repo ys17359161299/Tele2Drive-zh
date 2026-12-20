@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
@@ -11,13 +11,13 @@
 <header class="topo">
   <div class="marca">
     <img src="../assets/icon.png" alt="">
-    <div><b>Tele2Drive</b><small>Telegram as a drive</small></div>
+    <div><b>Tele2Drive</b><small>把 Telegram 变成网盘</small></div>
   </div>
   <nav>
-    <button class="nav ativo" data-tela="unidade">Drive</button>
-    <button class="nav" data-tela="sync">Sync</button>
-    <button class="nav" data-tela="opcoes">Options</button>
-    <button class="nav" data-tela="registro">Log</button>
+    <button class="nav ativo" data-tela="unidade">磁盘</button>
+    <button class="nav" data-tela="sync">同步</button>
+    <button class="nav" data-tela="opcoes">选项</button>
+    <button class="nav" data-tela="registro">日志</button>
   </nav>
   <div class="usuario" id="usuario"></div>
 </header>
@@ -26,235 +26,235 @@
   <!-- Shown only when GitHub has a release newer than this build (checked at most once an hour). -->
   <div class="aviso atualizacao oculto" id="avisoAtualizacao">
     <span id="txtAtualizacao"></span>
-    <button class="prim" id="btBaixarAtualizacao">Download</button>
-    <button class="sec" id="btIgnorarAtualizacao">Skip this version</button>
+    <button class="prim" id="btBaixarAtualizacao">下载</button>
+    <button class="sec" id="btIgnorarAtualizacao">跳过此版本</button>
   </div>
   <!-- Login: QR Code or phone -->
   <section id="telaLogin" class="tela oculto">
-    <h1>Sign in to <span class="neon">Telegram</span></h1>
-    <p class="sub">After signing in everything is automatic: the private channel <b>Tele2Drive</b> is created in your account and the drive is mounted.</p>
-    <div class="aviso beta">⚠️ <b>Beta version.</b> Tele2Drive is still being tested: only use it with files you have a copy of somewhere else. Don't put your only personal or important files here for now.</div>
-    <p class="erro-inline oculto" id="semChave">This copy has no Telegram app key yet. Enter your own api_id and api_hash below to be able to sign in.</p>
+    <h1>登录 <span class="neon">Telegram</span></h1>
+    <p class="sub">登录后全部自动完成：会在你的账号里创建私有频道 <b>Tele2Drive</b>，并挂载磁盘。</p>
+    <div class="aviso beta">⚠️ <b>测试版。</b> Tele2Drive 仍在测试中：请只用来存放你另有备份的文件。暂时不要把唯一的个人资料或重要文件放进来。</div>
+    <p class="erro-inline oculto" id="semChave">此副本尚未配置 Telegram 应用密钥。请在下方填入你自己的 api_id 和 api_hash，才能登录。</p>
     <div class="cartao oculto" id="passoChave">
-      <h2>Telegram app key</h2>
-      <p class="dica">Tele2Drive talks to Telegram with an app key registered at <b>my.telegram.org</b> → API development tools. Create one (free), then paste the two values here. They are stored on this computer only.</p>
+      <h2>Telegram 应用密钥</h2>
+      <p class="dica">Tele2Drive 通过在 <b>my.telegram.org</b> → API development tools 注册的应用密钥连接 Telegram。免费创建一个，然后把两个值粘贴到这里。它们只保存在本机。</p>
       <div class="linha">
         <label>api_id<input id="apiIdLogin" inputmode="numeric" placeholder="1234567" autocomplete="off"></label>
-        <label>api_hash<input id="apiHashLogin" type="password" placeholder="32 hex characters" autocomplete="off"></label>
+        <label>api_hash<input id="apiHashLogin" type="password" placeholder="32 位十六进制字符" autocomplete="off"></label>
       </div>
       <p class="erro-inline oculto" id="erroChave"></p>
-      <div class="acoes"><button class="prim" id="btSalvarChaveLogin">Save and continue</button><button class="sec oculto" id="btCancelarChave">Back to sign in</button></div>
+      <div class="acoes"><button class="prim" id="btSalvarChaveLogin">保存并继续</button><button class="sec oculto" id="btCancelarChave">返回登录</button></div>
     </div>
     <div class="cartao oculto" id="passoReconectando">
-      <h2>Signing in to your account...</h2>
-      <p class="dica" id="dicaReconectando">Using your saved login. No need to scan again.</p>
+      <h2>正在登录你的账号…</h2>
+      <p class="dica" id="dicaReconectando">正在使用已保存的登录。无需再次扫码。</p>
       <div class="barra"><i class="anda"></i></div>
-      <div class="acoes"><button class="sec" id="btOutraConta">Sign in with another account</button></div>
+      <div class="acoes"><button class="sec" id="btOutraConta">用另一个账号登录</button></div>
     </div>
     <div class="abas" id="abas">
-      <button class="aba ativo" data-aba="qr">QR Code</button>
-      <button class="aba" data-aba="tel">Phone</button>
+      <button class="aba ativo" data-aba="qr">二维码</button>
+      <button class="aba" data-aba="tel">手机号</button>
     </div>
     <div class="cartao qrcartao" id="passoQr">
-      <div class="qrbox"><img id="qrImg" alt="Login QR Code"><div id="qrCarregando" class="qrcarr">Generating QR Code…</div></div>
+      <div class="qrbox"><img id="qrImg" alt="登录二维码"><div id="qrCarregando" class="qrcarr">正在生成二维码…</div></div>
       <ol class="passos">
-        <li>Open <b>Telegram</b> on your phone.</li>
-        <li>Go to <b>Settings → Devices → Link Desktop Device</b>.</li>
-        <li>Point your camera at this QR Code.</li>
+        <li>在手机上打开 <b>Telegram</b>。</li>
+        <li>进入 <b>设置 → 设备 → 关联桌面设备</b>。</li>
+        <li>用摄像头对准此二维码。</li>
       </ol>
     </div>
     <div class="cartao oculto" id="passoTel">
-      <h2>Your number</h2>
-      <label>Your Telegram number (with country code)<input id="tel" placeholder="+1 555 000 0000" inputmode="tel" autocomplete="off"></label>
+      <h2>你的号码</h2>
+      <label>Telegram 手机号（含国际区号）<input id="tel" placeholder="+86 138 0000 0000" inputmode="tel" autocomplete="off"></label>
       <p class="dica" id="telPrevia"></p>
-      <div class="acoes"><button class="prim" id="btCodigo">Send code</button></div>
+      <div class="acoes"><button class="prim" id="btCodigo">发送验证码</button></div>
     </div>
     <div class="cartao oculto" id="passoCod">
-      <h2>Code</h2>
-      <p class="dica" id="dicaCod">Enter the code that arrived in your Telegram app.</p>
-      <label>Code<input id="cod" inputmode="numeric" maxlength="8" placeholder="12345"></label>
-      <div class="acoes"><button class="prim" id="btEntrar">Sign in</button><button class="sec" id="btVoltarTel">Back</button></div>
+      <h2>验证码</h2>
+      <p class="dica" id="dicaCod">请输入 Telegram 应用中收到的验证码。</p>
+      <label>验证码<input id="cod" inputmode="numeric" maxlength="8" placeholder="12345"></label>
+      <div class="acoes"><button class="prim" id="btEntrar">登录</button><button class="sec" id="btVoltarTel">返回</button></div>
     </div>
     <div class="cartao oculto" id="passoSenha">
-      <h2>Two-step verification</h2>
-      <p class="dica">Your account has a two-step password. Enter it to finish.</p>
-      <label>Telegram cloud password<input id="senha" type="password" autocomplete="off"></label>
-      <div class="acoes"><button class="prim" id="btSenha">Confirm</button></div>
+      <h2>两步验证</h2>
+      <p class="dica">此账号开启了两步验证密码。请输入以完成登录。</p>
+      <label>Telegram 云密码<input id="senha" type="password" autocomplete="off"></label>
+      <div class="acoes"><button class="prim" id="btSenha">确认</button></div>
     </div>
-    <div class="acoes oculto" id="linhaTrocarChave"><button class="sec" id="btTrocarChave">Change app key</button></div>
+    <div class="acoes oculto" id="linhaTrocarChave"><button class="sec" id="btTrocarChave">更换应用密钥</button></div>
   </section>
 
   <!-- Panel -->
   <section id="telaUnidade" class="tela oculto">
-    <div class="aviso beta">⚠️ <b>Beta version.</b> Tele2Drive is still being tested: only use it with files you have a copy of somewhere else. Don't put your only personal or important files here for now.</div>
+    <div class="aviso beta">⚠️ <b>测试版。</b> Tele2Drive 仍在测试中：请只用来存放你另有备份的文件。暂时不要把唯一的个人资料或重要文件放进来。</div>
     <div class="disco" id="disco">
       <div class="disco-icone"><img src="../assets/icon.png" alt=""></div>
       <div class="disco-info">
         <h1 id="discoTitulo">Tele2Drive</h1>
-        <p id="discoSub" class="sub">Unmounted</p>
+        <p id="discoSub" class="sub">未挂载</p>
         <div class="barra"><i style="width:2%"></i></div>
-        <small id="discoUso">∞ free</small>
+        <small id="discoUso">∞ 可用</small>
       </div>
       <div class="disco-acoes">
-        <label class="letra">Letter<select id="letra"></select></label>
-        <button class="prim" id="btMontar">Mount drive</button>
-        <button class="sec oculto" id="btAbrir">Open in Explorer</button>
-        <button class="sec oculto" id="btDesmontar">Unmount</button>
+        <label class="letra">盘符<select id="letra"></select></label>
+        <button class="prim" id="btMontar">挂载磁盘</button>
+        <button class="sec oculto" id="btAbrir">在资源管理器中打开</button>
+        <button class="sec oculto" id="btDesmontar">卸载</button>
       </div>
     </div>
 
     <div class="grade">
-      <div class="numero"><b id="nArq">0</b><span>files</span></div>
-      <div class="numero"><b id="nPastas">0</b><span>folders</span></div>
-      <div class="numero"><b id="nUso">0 B</b><span>on Telegram</span></div>
-      <div class="numero"><b id="nModo">—</b><span>mode</span></div>
+      <div class="numero"><b id="nArq">0</b><span>个文件</span></div>
+      <div class="numero"><b id="nPastas">0</b><span>个文件夹</span></div>
+      <div class="numero"><b id="nUso">0 B</b><span>已在 Telegram</span></div>
+      <div class="numero"><b id="nModo">—</b><span>模式</span></div>
     </div>
 
     <div class="cartao">
-      <h2>Transfers</h2>
-      <div id="atividade" class="atividade"><p class="vazio">No transfers right now.</p></div>
+      <h2>传输</h2>
+      <div id="atividade" class="atividade"><p class="vazio">当前没有传输。</p></div>
     </div>
     <div class="aviso oculto" id="avisoWinfsp">
-      <span>The <b>WinFsp</b> component is missing: without it the drive only accepts files up to 50 MB. It ships with Tele2Drive, just install it (Windows will ask for permission).</span>
-      <button class="prim" id="btWinfsp">Install WinFsp</button>
+      <span>缺少 <b>WinFsp</b> 组件：没有它，磁盘只能接受不超过 50 MB 的文件。它已随 Tele2Drive 附带，安装即可（Windows 会请求权限）。</span>
+      <button class="prim" id="btWinfsp">安装 WinFsp</button>
     </div>
   </section>
 
   <section id="telaSync" class="tela oculto">
-    <h1>Sync</h1>
-    <p class="sub">Brings into the drive the files you already have on Telegram, organized into folders. Nothing is re-uploaded and no extra space is used.</p>
+    <h1>同步</h1>
+    <p class="sub">把你已经在 Telegram 里的文件导入磁盘，并整理到文件夹中。不会重新上传，也不占用额外空间。</p>
     <div class="cartao">
-      <h2>How it looks in the drive</h2>
-      <p class="dica caminho">Tele2Drive\Telegram\<b>Chat name</b>\Photos · Videos · Music · Documents · Programs · Archives · Other</p>
-      <p class="dica">Deleting a file from that folder only removes it from the drive: the original message stays on Telegram. Stickers, GIFs, voice notes and round videos are left out.</p>
-      <div class="sync-status" id="syncStatus">Not synced yet.</div>
+      <h2>在磁盘里长这样</h2>
+      <p class="dica caminho">Tele2Drive\Telegram\<b>会话名称</b>\照片 · 视频 · 音乐 · 文档 · 程序 · 压缩包 · 其他</p>
+      <p class="dica">从该文件夹删除文件只会从磁盘移除：原始消息仍留在 Telegram。贴纸、GIF、语音和圆形视频不会导入。</p>
+      <div class="sync-status" id="syncStatus">尚未同步。</div>
       <div class="barra oculto" id="syncBarra"><i class="anda"></i></div>
       <div class="acoes">
-        <button class="prim" id="btSincronizar">Sync now</button>
+        <button class="prim" id="btSincronizar">立即同步</button>
       </div>
-      <h2>Schedule</h2>
-      <label class="chave"><input type="checkbox" id="optSyncAuto"> Sync automatically</label>
+      <h2>计划</h2>
+      <label class="chave"><input type="checkbox" id="optSyncAuto"> 自动同步</label>
       <div class="linha" id="agenda">
-        <label>When<select id="syncModo"><option value="intervalo">At an interval</option><option value="horario">Every day at a time</option></select></label>
-        <label id="lblIntervalo">Interval<select id="syncIntervalo">
-          <option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option>
-          <option value="120">2 hours</option><option value="360">6 hours</option><option value="720">12 hours</option><option value="1440">Once a day</option>
+        <label>方式<select id="syncModo"><option value="intervalo">按间隔</option><option value="horario">每天定时</option></select></label>
+        <label id="lblIntervalo">间隔<select id="syncIntervalo">
+          <option value="5">5 分钟</option><option value="15">15 分钟</option><option value="30">30 分钟</option><option value="60">1 小时</option>
+          <option value="120">2 小时</option><option value="360">6 小时</option><option value="720">12 小时</option><option value="1440">每天一次</option>
         </select></label>
-        <label id="lblHorario" class="oculto">Time<input type="time" id="syncHorario" value="03:00"></label>
+        <label id="lblHorario" class="oculto">时间<input type="time" id="syncHorario" value="03:00"></label>
       </div>
-      <div class="acoes"><button class="sec" id="btSalvarAgenda">Save schedule</button></div>
+      <div class="acoes"><button class="sec" id="btSalvarAgenda">保存计划</button></div>
       <p class="dica" id="syncProxima"></p>
     </div>
     <div class="cartao">
-      <h2>Folders = private channels</h2>
-      <p class="dica">Every folder you create in the drive (outside the Telegram folder) becomes a <b>private channel</b> with the same name, and its files are stored there. And every private channel you create on Telegram, even from your phone, becomes a folder here. What you send in the channel shows up in the folder, and what you delete in the channel disappears from the folder. Renaming the folder renames the channel.</p>
-      <p class="dica">Deleting the whole folder only removes it from the drive: the channel stays on Telegram, with everything, and you can bring it back here.</p>
-      <div class="convs" id="listaPastas"><p class="vazio">No folders yet. Create a folder in the drive or a private channel on Telegram.</p></div>
+      <h2>文件夹 = 私有频道</h2>
+      <p class="dica">你在磁盘里创建的每个文件夹（Telegram 文件夹之外）都会变成同名的 <b>私有频道</b>，文件存在那里。你在 Telegram 里创建的每个私有频道，即使是用手机创建的，也会变成这里的文件夹。频道里发送的内容会出现在文件夹中，频道里删除的内容会从文件夹消失。重命名文件夹会同步重命名频道。</p>
+      <p class="dica">删除整个文件夹只会从磁盘移除：频道仍留在 Telegram，内容都在，你可以再把它加回来。</p>
+      <div class="convs" id="listaPastas"><p class="vazio">还没有文件夹。请在磁盘里新建文件夹，或在 Telegram 里创建私有频道。</p></div>
     </div>
     <div class="cartao">
-      <h2>Chats to sync</h2>
-      <p class="dica">Pick where to bring files from (they go into the Telegram folder). Your private channels don't show up here because they already became folders.</p>
+      <h2>要同步的会话</h2>
+      <p class="dica">选择要从哪里导入文件（会进入 Telegram 文件夹）。你的私有频道不会出现在这里，因为它们已经变成文件夹。</p>
       <div class="linha">
-        <input id="filtroConv" placeholder="Search chats..." spellcheck="false">
-        <button class="sec" id="btMarcarMeus">Only mine</button>
-        <button class="sec" id="btDesmarcar">Uncheck all</button>
+        <input id="filtroConv" placeholder="搜索会话…" spellcheck="false">
+        <button class="sec" id="btMarcarMeus">只选我的</button>
+        <button class="sec" id="btDesmarcar">全部取消</button>
       </div>
-      <div class="convs" id="listaConv"><p class="vazio">Open this tab while signed in to load your chats.</p></div>
-      <div class="acoes"><button class="sec" id="btSalvarConv">Save selection</button></div>
+      <div class="convs" id="listaConv"><p class="vazio">登录后打开此页即可加载会话。</p></div>
+      <div class="acoes"><button class="sec" id="btSalvarConv">保存选择</button></div>
     </div>
     <div class="cartao">
-      <h2>Other computers</h2>
-      <p class="dica">Install Tele2Drive on the other computer and sign in with the <b>same account</b>. The drive shows up the same, with the same folders and files. What you change on one computer shows up on the other in about 1 minute.</p>
-      <div class="acoes"><button class="sec" id="btBuscar">Check for changes now</button></div>
+      <h2>其他电脑</h2>
+      <p class="dica">在另一台电脑上安装 Tele2Drive，用 <b>同一个账号</b> 登录。磁盘会显示相同的文件夹和文件。一台电脑上的改动大约 1 分钟后会出现在另一台。</p>
+      <div class="acoes"><button class="sec" id="btBuscar">立即检查改动</button></div>
     </div>
   </section>
 
   <section id="telaOpcoes" class="tela oculto">
-    <h1>Options</h1>
+    <h1>选项</h1>
     <div class="cartao">
-      <label class="chave"><input type="checkbox" id="optAutoMount"> Mount the drive automatically on startup</label>
-      <label class="chave"><input type="checkbox" id="optAutoStart"> Start with Windows (minimized to the tray)</label>
-      <h2>How copies go to Telegram</h2>
-      <label class="chave opcao"><input type="radio" name="modoEnvio" value="direto"><span><b>Direct upload (recommended)</b><br><small>The file goes straight to Telegram while you copy. Nothing is stored on drive C:. The Windows copy window moves at the real upload pace, so it can take longer.</small></span></label>
-      <label class="chave opcao"><input type="radio" name="modoEnvio" value="cache"><span><b>With disk cache</b><br><small>The copy finishes fast and the upload continues in the background. It also lets you edit files right on the drive (Word, Excel). It uses space in the cache folder.</small></span></label>
-      <label id="lblCache" class="oculto">Maximum upload cache size (GB)<input id="optCache" type="number" min="1" max="500"></label>
-      <h2>Read cache (icons and thumbnails)</h2>
-      <p class="dica">Stores only the beginning of each file (what Windows uses for thumbnails and file information), so folders open fast. Choose how much space it may use.</p>
-      <label>Maximum size<select id="optPrevias">
-        <option value="0">Off (nothing is stored)</option><option value="256">256 MB</option><option value="512">512 MB</option><option value="1024">1 GB</option>
+      <label class="chave"><input type="checkbox" id="optAutoMount"> 启动时自动挂载磁盘</label>
+      <label class="chave"><input type="checkbox" id="optAutoStart"> 随 Windows 启动（最小化到托盘）</label>
+      <h2>复制到 Telegram 的方式</h2>
+      <label class="chave opcao"><input type="radio" name="modoEnvio" value="direto"><span><b>直接上传（推荐）</b><br><small>复制时文件直接发往 Telegram。C 盘不存临时文件。Windows 复制窗口按实际上传速度前进，可能更慢。</small></span></label>
+      <label class="chave opcao"><input type="radio" name="modoEnvio" value="cache"><span><b>使用磁盘缓存</b><br><small>复制会很快完成，上传在后台继续。也可以直接在磁盘上编辑文件（Word、Excel）。会占用缓存文件夹空间。</small></span></label>
+      <label id="lblCache" class="oculto">上传缓存上限（GB）<input id="optCache" type="number" min="1" max="500"></label>
+      <h2>读取缓存（图标和缩略图）</h2>
+      <p class="dica">只保存每个文件开头的一小段（Windows 用来显示缩略图和文件信息），这样打开文件夹会更快。可设置占用空间上限。</p>
+      <label>上限<select id="optPrevias">
+        <option value="0">关闭（不保存任何内容）</option><option value="256">256 MB</option><option value="512">512 MB</option><option value="1024">1 GB</option>
         <option value="2048">2 GB</option><option value="5120">5 GB</option><option value="10240">10 GB</option>
       </select></label>
       <p class="dica" id="infoPrevias"></p>
-      <h2>Cache folder</h2>
-      <p class="dica">To avoid filling drive C:, put the cache on another drive (e.g. D:).</p>
+      <h2>缓存文件夹</h2>
+      <p class="dica">为避免占满 C 盘，可以把缓存放到其他盘（例如 D:）。</p>
       <p class="dica caminho" id="infoPastaCache"></p>
-      <div class="acoes"><button class="sec" id="btPastaCache">Choose another folder...</button><button class="sec" id="btPastaPadrao">Use the default folder</button></div>
-      <h2>Icons and thumbnails</h2>
-      <label class="chave"><input type="checkbox" id="optMiniaturas"> Preload icons and thumbnails for the whole drive in the background</label>
-      <p class="dica">Prepares little by little, without getting in the way, the icons of programs and the thumbnails of photos, videos, PDFs, books and documents. Windows keeps all of it, so folders open with the icons ready — even after a restart. The folder you open goes first.</p>
+      <div class="acoes"><button class="sec" id="btPastaCache">选择其他文件夹…</button><button class="sec" id="btPastaPadrao">使用默认文件夹</button></div>
+      <h2>图标和缩略图</h2>
+      <label class="chave"><input type="checkbox" id="optMiniaturas"> 后台预加载整个磁盘的图标和缩略图</label>
+      <p class="dica">慢慢准备程序图标，以及照片、视频、PDF、电子书和文档的缩略图，不打扰你。Windows 会记住这些，文件夹打开时图标已经就绪——重启后也一样。你正在打开的文件夹优先处理。</p>
       <p class="dica" id="infoMiniaturas"></p>
-      <div class="acoes"><button class="prim" id="btSalvarOpc">Save</button><button class="sec" id="btLimparPrevias">Clear read cache</button></div>
+      <div class="acoes"><button class="prim" id="btSalvarOpc">保存</button><button class="sec" id="btLimparPrevias">清除读取缓存</button></div>
     </div>
     <div class="cartao">
-      <h2>File encryption (optional)</h2>
-      <p class="dica">Comes turned off. When you turn it on, every file you upload is <b>encrypted here on your computer</b> (AES-256) before going to Telegram. There it stays as a scrambled file with a random name: <b>nobody can open it</b>, not even Telegram itself, nor anyone who gets into your account. It only opens through Tele2Drive, with your account and your encryption password.</p>
-      <div class="aviso">If you forget that password, the encrypted files cannot be recovered by anyone. And they don't open in the Telegram app on your phone, only through Tele2Drive. Files already in the drive don't change: it applies to the next uploads.</div>
+      <h2>文件加密（可选）</h2>
+      <p class="dica">默认关闭。打开后，你上传的每个文件都会先在 <b>本机加密</b>（AES-256）再发到 Telegram。那边只剩一个随机文件名的乱码文件：<b>谁都打不开</b>，包括 Telegram 自己，以及进入你账号的任何人。只能通过 Tele2Drive，用你的账号和加密密码打开。</p>
+      <div class="aviso">如果忘记这个密码，加密文件谁都恢复不了。它们也无法在手机 Telegram 里打开，只能通过 Tele2Drive。磁盘里已有的文件不会改变：只对之后的上传生效。</div>
       <p class="dica" id="cifraStatus"></p>
       <div id="cifraNova" class="oculto">
         <div class="linha">
-          <label>Create a password (at least 6 characters)<input type="password" id="cifraSenha1" autocomplete="new-password"></label>
-          <label>Repeat the password<input type="password" id="cifraSenha2" autocomplete="new-password"></label>
+          <label>创建密码（至少 6 个字符）<input type="password" id="cifraSenha1" autocomplete="new-password"></label>
+          <label>再输入一次密码<input type="password" id="cifraSenha2" autocomplete="new-password"></label>
         </div>
-        <div class="acoes"><button class="prim" id="btCifraLigar">Turn on encryption</button></div>
+        <div class="acoes"><button class="prim" id="btCifraLigar">开启加密</button></div>
       </div>
       <div id="cifraDesbloq" class="oculto">
-        <div class="linha"><label>Encryption password<input type="password" id="cifraSenhaDesbloq" autocomplete="off"></label></div>
-        <div class="acoes"><button class="prim" id="btCifraDesbloq">Unlock on this computer</button></div>
+        <div class="linha"><label>加密密码<input type="password" id="cifraSenhaDesbloq" autocomplete="off"></label></div>
+        <div class="acoes"><button class="prim" id="btCifraDesbloq">在此电脑解锁</button></div>
       </div>
       <div id="cifraAtiva" class="oculto">
-        <label class="chave"><input type="checkbox" id="optCifrar"> Encrypt the next uploaded files</label>
+        <label class="chave"><input type="checkbox" id="optCifrar"> 加密之后上传的文件</label>
         <details>
-          <summary>Change password</summary>
+          <summary>更改密码</summary>
           <div class="linha">
-            <label>Current password<input type="password" id="cifraAtual" autocomplete="off"></label>
-            <label>New password<input type="password" id="cifraNova1" autocomplete="new-password"></label>
-            <label>Repeat the new one<input type="password" id="cifraNova2" autocomplete="new-password"></label>
+            <label>当前密码<input type="password" id="cifraAtual" autocomplete="off"></label>
+            <label>新密码<input type="password" id="cifraNova1" autocomplete="new-password"></label>
+            <label>再输入一次新密码<input type="password" id="cifraNova2" autocomplete="new-password"></label>
           </div>
-          <div class="acoes"><button class="sec" id="btCifraTrocar">Change password</button></div>
+          <div class="acoes"><button class="sec" id="btCifraTrocar">更改密码</button></div>
         </details>
       </div>
     </div>
     <div class="cartao">
-      <h2>Telegram app key</h2>
-      <p class="dica" id="chaveIntro">Tele2Drive talks to Telegram with an app key (api_id and api_hash) registered at my.telegram.org.</p>
+      <h2>Telegram 应用密钥</h2>
+      <p class="dica" id="chaveIntro">Tele2Drive 通过在 my.telegram.org 注册的应用密钥（api_id 和 api_hash）连接 Telegram。</p>
       <p class="dica" id="chaveStatus"></p>
       <details class="avancado" id="chaveDetalhes">
-        <summary>Use my own api_id and api_hash</summary>
+        <summary>使用我自己的 api_id 和 api_hash</summary>
         <div class="linha">
           <label>api_id<input id="apiId" inputmode="numeric" placeholder="1234567" autocomplete="off"></label>
-          <label>api_hash<input id="apiHash" type="password" placeholder="32 hex characters" autocomplete="off"></label>
+          <label>api_hash<input id="apiHash" type="password" placeholder="32 位十六进制字符" autocomplete="off"></label>
         </div>
-        <p class="dica">Get them at my.telegram.org → API development tools. Keep api_hash private: it is never shown again after saving. Changing the key signs you out.</p>
+        <p class="dica">在 my.telegram.org → API development tools 获取。请保密 api_hash：保存后不会再显示。更换密钥会退出登录。</p>
         <div class="acoes">
-          <button class="prim" id="btSalvarChave">Save key</button>
-          <button class="sec" id="btLimparChave">Use the built-in key</button>
+          <button class="prim" id="btSalvarChave">保存密钥</button>
+          <button class="sec" id="btLimparChave">使用内置密钥</button>
         </div>
       </details>
     </div>
     <div class="cartao">
-      <h2>Account and data</h2>
-      <p class="dica">Files are stored in the private channel <b id="nomeCanal">Tele2Drive</b>. The index (names and folders) is also saved in the channel, pinned.</p>
+      <h2>账号和数据</h2>
+      <p class="dica">文件存放在私有频道 <b id="nomeCanal">Tele2Drive</b>。索引（名称和文件夹）也会保存到频道并置顶。</p>
       <div class="acoes">
-        <button class="sec" id="btBackup">Save index to Telegram now</button>
-        <button class="sec" id="btDados">Open data folder</button>
-        <button class="sec" id="btChecarAtualizacao">Check for updates</button>
-        <button class="perigo" id="btSair">Sign out</button>
+        <button class="sec" id="btBackup">立即把索引保存到 Telegram</button>
+        <button class="sec" id="btDados">打开数据文件夹</button>
+        <button class="sec" id="btChecarAtualizacao">检查更新</button>
+        <button class="perigo" id="btSair">退出登录</button>
       </div>
     </div>
   </section>
 
   <section id="telaRegistro" class="tela oculto">
-    <h1>Log</h1>
+    <h1>日志</h1>
     <pre id="log" class="log"></pre>
   </section>
 
@@ -262,8 +262,8 @@
 </main>
 
 <footer class="rodape">
-  <span>Modified by <b>dimzfrantic</b> · Based on Xerife TeleDisco</span>
-  <span id="versaoApp">v0.11.1</span>
+  <span>中文版二次开发 · 基于 <b>dimzfrantic</b> 的 Tele2Drive · 原作 Xerife TeleDisco</span>
+  <span id="versaoApp">v0.12.0</span>
 </footer>
 <script type="module" src="app.js"></script>
 </body>

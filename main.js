@@ -69,8 +69,8 @@ function decifrarSegredo(enc) {
 
 function lerArquivoConfig() {
   for (const f of [configFile, configFile + '.bak']) {
-    try { const j = JSON.parse(fs.readFileSync(f, 'utf8')); if (f !== configFile) registrar('config.json unreadable: using the backup copy'); return j; }
-    catch (e) { if (e.code !== 'ENOENT') registrar(`${path.basename(f)} unreadable: ${e.message}`); }
+    try { const j = JSON.parse(fs.readFileSync(f, 'utf8')); if (f !== configFile) registrar('config.json 无法读取：改用备份'); return j; }
+    catch (e) { if (e.code !== 'ENOENT') registrar(`${path.basename(f)} 无法读取：${e.message}`); }
   }
   return {};
 }
@@ -78,13 +78,13 @@ function lerArquivoConfig() {
 function loadConfig() {
   const raw = lerArquivoConfig();
   const cfg = { ...raw };
-  registrar(`--- Starting v${app.getVersion()} (${app.isPackaged ? 'installed' : 'dev'}) data=${dataDir} encryption=${safeStorage.isEncryptionAvailable()}`);
+  registrar(`--- 启动 v${app.getVersion()}（${app.isPackaged ? '已安装' : '开发'}）data=${dataDir} encryption=${safeStorage.isEncryptionAvailable()}`);
   for (const k of SECRET_KEYS) {
     if (raw[k + 'Enc']) {
-      try { cfg[k] = decifrarSegredo(raw[k + 'Enc']); registrar(`${k}: read (${cfg[k].length})`); }
-      catch (e) { cfg[k] = ''; naoLidos[k] = raw[k + 'Enc']; registrar(`${k}: could NOT decrypt (kept in the file): ${e.message}`); }
+      try { cfg[k] = decifrarSegredo(raw[k + 'Enc']); registrar(`${k}: 已读取（${cfg[k].length}）`); }
+      catch (e) { cfg[k] = ''; naoLidos[k] = raw[k + 'Enc']; registrar(`${k}: 无法解密（已保留在文件中）：${e.message}`); }
       delete cfg[k + 'Enc'];
-    } else if (raw[k]) registrar(`${k}: in plain text (will be encrypted)`);
+    } else if (raw[k]) registrar(`${k}: 明文（将会加密）`);
   }
   return cfg;
 }
@@ -140,7 +140,7 @@ function createWindow() {
     e.preventDefault();
     win.hide();
     if (!config.trayHintShown && tray) {
-      tray.displayBalloon({ title: 'Tele2Drive', content: 'Still running here in the tray. The drive stays mounted.', iconType: 'info' });
+      tray.displayBalloon({ title: 'Tele2Drive', content: '仍在托盘运行，磁盘保持挂载。', iconType: 'info' });
       config.trayHintShown = true; saveConfig(config);
     }
   });
@@ -149,13 +149,13 @@ function createWindow() {
 function updateTray(state) {
   if (!tray) return;
   const m = state && state.mounted;
-  tray.setToolTip(m ? `Tele2Drive — drive ${m.letter}: mounted` : 'Tele2Drive');
+  tray.setToolTip(m ? `Tele2Drive — 磁盘 ${m.letter}: 已挂载` : 'Tele2Drive');
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Open Tele2Drive', click: () => { win.show(); win.focus(); } },
-    m ? { label: `Open drive ${m.letter}:`, click: () => shell.openPath(`${m.letter}:\\`) } : { label: 'Mount drive', enabled: state && state.status === 'conectado', click: () => doMount() },
-    m ? { label: 'Unmount', click: () => engine.unmount() } : { type: 'separator' },
+    { label: '打开 Tele2Drive', click: () => { win.show(); win.focus(); } },
+    m ? { label: `打开磁盘 ${m.letter}:`, click: () => shell.openPath(`${m.letter}:\\`) } : { label: '挂载磁盘', enabled: state && state.status === 'conectado', click: () => doMount() },
+    m ? { label: '卸载', click: () => engine.unmount() } : { type: 'separator' },
     { type: 'separator' },
-    { label: 'Quit', click: () => quitApp() },
+    { label: '退出', click: () => quitApp() },
   ]));
 }
 
@@ -165,14 +165,14 @@ function instalarWinfsp() {
   if (winfspInstalled()) return Promise.resolve(true);
   if (!fs.existsSync(winfspMsi)) return Promise.resolve(false);
   if (instalandoWinfsp) return instalandoWinfsp;
-  engine.log('Installing WinFsp (drive component). Confirm the Windows prompt...');
+  engine.log('正在安装 WinFsp（磁盘组件）。请在 Windows 提示中确认…');
   instalandoWinfsp = new Promise((resolve) => {
     const p = spawn(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'msiexec.exe'), ['/i', winfspMsi, '/passive', '/norestart'], { windowsHide: false });
     p.on('error', () => resolve(-1));
     p.on('exit', (code) => resolve(code));
   }).then((code) => {
     const ok = winfspInstalled();
-    engine.log(ok ? 'WinFsp installed: the drive has no size limit.' : `WinFsp was not installed (code ${code}). The drive will run in limited mode.`);
+    engine.log(ok ? 'WinFsp 已安装：磁盘没有大小限制。' : `WinFsp 未安装（代码 ${code}）。磁盘将以受限模式运行。`);
     instalandoWinfsp = null;
     engine._emit();
     return ok;
@@ -188,13 +188,13 @@ async function doMount(letter) {
     await instalarWinfsp();
   }
   try { return await engine.mount(letter); }
-  catch (e) { engine.log('Error mounting:', e.message); throw e; }
+  catch (e) { engine.log('挂载出错：', e.message); throw e; }
 }
 
 async function quitApp() {
   const busy = engine && engine.server && [...engine.server.active.values()].some((a) => a.type === 'enviando' || a.type === 'recebendo');
   if (busy) {
-    const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['Wait', 'Quit anyway'], defaultId: 0, cancelId: 0, title: 'Upload in progress', message: 'Files are being sent to Telegram right now. If you quit, those copies are interrupted and Windows will warn that they did not finish: just copy them again later.' });
+    const r = await dialog.showMessageBox(win, { type: 'warning', buttons: ['等待', '仍然退出'], defaultId: 0, cancelId: 0, title: '正在上传', message: '文件正在发往 Telegram。如果现在退出，这些复制会被中断，Windows 会提示未完成：稍后重新复制即可。' });
     if (r.response === 0) return;
   }
   quitting = true;
@@ -203,7 +203,7 @@ async function quitApp() {
 }
 
 app.whenReady().then(async () => {
-  app.setAppUserModelId('com.dimzfrantic.tele2drive');
+  app.setAppUserModelId('com.ys17359161299.tele2drive');
   config = loadConfig();
   engine = new Engine({
     dataDir, rclonePath, config,
@@ -222,7 +222,7 @@ app.whenReady().then(async () => {
   // reconecta sozinho e monta se estava configurado
   try {
     await engine.resume();
-  } catch (e) { engine.log('Did not reconnect:', e.message); }
+  } catch (e) { engine.log('未能自动重连：', e.message); }
   engine.refreshLetters();
 });
 
@@ -232,18 +232,18 @@ app.on('before-quit', (e) => { if (!quitting) { e.preventDefault(); quitApp(); }
 // ---------- IPC (só invoke; o renderer não tem Node) ----------
 const wrap = (fn) => async (_e, ...args) => {
   try { return { ok: true, data: await fn(...args) }; }
-  catch (e) { const m = traduz(e); if (engine) engine.log('Error:', m); return { ok: false, error: m }; }
+  catch (e) { const m = traduz(e); if (engine) engine.log('错误：', m); return { ok: false, error: m }; }
 };
 function traduz(e) {
   const m = e.errorMessage || e.message || String(e);
   const map = {
-    PHONE_NUMBER_INVALID: 'Invalid phone number. Include the country code, e.g. +1 555 000 0000',
-    PHONE_CODE_INVALID: 'Wrong code.',
-    PHONE_CODE_EXPIRED: 'The code expired. Request another one.',
-    PASSWORD_HASH_INVALID: 'Wrong two-step verification password.',
-    API_ID_INVALID: 'This Telegram app key is not valid. Check the api_id and api_hash in Options.',
-    FLOOD_WAIT: 'Too many attempts. Wait a few minutes.',
-    PHONE_NUMBER_BANNED: 'This number is banned by Telegram.',
+    PHONE_NUMBER_INVALID: '手机号无效。请带上国际区号，例如 +86 138 0000 0000',
+    PHONE_CODE_INVALID: '验证码错误。',
+    PHONE_CODE_EXPIRED: '验证码已过期。请重新获取。',
+    PASSWORD_HASH_INVALID: '两步验证密码错误。',
+    API_ID_INVALID: '此 Telegram 应用密钥无效。请在选项中核对 api_id 和 api_hash。',
+    FLOOD_WAIT: '尝试次数过多。请稍等几分钟。',
+    PHONE_NUMBER_BANNED: '此号码已被 Telegram 封禁。',
   };
   for (const k of Object.keys(map)) if (m.includes(k)) return map[k];
   return m;
@@ -261,7 +261,7 @@ ipcMain.handle('montar', wrap((letter) => doMount(letter)));
 ipcMain.handle('desmontar', wrap(() => engine.unmount()));
 ipcMain.handle('instalarWinfsp', wrap(async () => {
   const ok = await instalarWinfsp();
-  if (!ok) throw new Error('WinFsp was not installed. Try again and click "Yes" when Windows asks for permission.');
+  if (!ok) throw new Error('WinFsp 未安装。请重试，并在 Windows 询问权限时点击「是」。');
   // estava no modo limitado: remonta no modo completo
   if (engine.mounter.letter && engine.mounter.mode !== 'rclone') { const L = engine.mounter.letter; await engine.unmount(); await doMount(L); }
   return true;
@@ -310,10 +310,10 @@ ipcMain.handle('salvarOpcoes', wrap(async (o) => {
   return true;
 }));
 ipcMain.handle('escolherPastaCache', wrap(async () => {
-  const r = await dialog.showOpenDialog(win, { title: 'Tele2Drive cache folder', properties: ['openDirectory', 'createDirectory'], defaultPath: engine._pastaCache() });
+  const r = await dialog.showOpenDialog(win, { title: 'Tele2Drive 缓存文件夹', properties: ['openDirectory', 'createDirectory'], defaultPath: engine._pastaCache() });
   if (r.canceled || !r.filePaths[0]) return null;
   const p = r.filePaths[0];
-  if (engine.mounter.letter && p.toUpperCase().startsWith(engine.mounter.letter + ':')) throw new Error('The cache cannot live inside the Tele2Drive drive itself.');
+  if (engine.mounter.letter && p.toUpperCase().startsWith(engine.mounter.letter + ':')) throw new Error('缓存不能放在 Tele2Drive 磁盘本身里面。');
   return path.join(p, 'Tele2Drive-cache');
 }));
 ipcMain.handle('cifraLigar', wrap((senha) => engine.ligarCifra(senha)));
@@ -331,7 +331,7 @@ ipcMain.handle('verificarAtualizacao', wrap(async (forcar) => {
       const r = await atualizacao.buscarRelease();
       config.atualizacao = { checadoEm: Date.now(), tag: r.tag, url: r.url };
     } catch (e) {
-      registrar(`update check failed: ${e.message}`);
+      registrar(`检查更新失败：${e.message}`);
       config.atualizacao = { ...(config.atualizacao || {}), checadoEm: Date.now() };
       saveConfig(config);
       if (forcar) throw e;
@@ -347,7 +347,7 @@ ipcMain.handle('verificarAtualizacao', wrap(async (forcar) => {
 }));
 
 ipcMain.handle('ignorarAtualizacao', wrap(async (versao) => {
-  if (!atualizacao.parseVersao(versao)) throw new Error('Unknown version.');
+  if (!atualizacao.parseVersao(versao)) throw new Error('未知版本。');
   config.atualizacaoIgnorada = String(versao);
   saveConfig(config);
   return true;
@@ -356,7 +356,7 @@ ipcMain.handle('ignorarAtualizacao', wrap(async (versao) => {
 ipcMain.handle('abrirAtualizacao', wrap(async () => {
   const url = (config.atualizacao && config.atualizacao.url) || '';
   // never open anything but this project's own release pages
-  if (!url.startsWith(`https://github.com/${atualizacao.REPO}/releases/`)) throw new Error('No release page to open yet.');
+  if (!url.startsWith(`https://github.com/${atualizacao.REPO}/releases/`)) throw new Error('还没有可打开的发布页。');
   await shell.openExternal(url);
   return true;
 }));
