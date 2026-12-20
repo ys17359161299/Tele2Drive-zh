@@ -48,12 +48,18 @@ function get(url, dest) {
     await get(RCLONE_URL, zip);
     const extract = path.join(VENDOR, '_rclone');
     fs.rmSync(extract, { recursive: true, force: true });
-    execFileSync('powershell.exe', [
-      '-NoProfile', '-Command',
-      `Expand-Archive -Force -LiteralPath '${zip}' -DestinationPath '${extract}'`,
-    ], { stdio: 'inherit' });
-    const inner = path.join(extract, `rclone-v${RCLONE_VER}-windows-amd64`, 'rclone.exe');
-    if (!fs.existsSync(inner)) throw new Error('rclone.exe not found inside zip');
+    fs.mkdirSync(extract, { recursive: true });
+    execFileSync('tar.exe', ['-xf', zip, '-C', extract], { stdio: 'inherit' });
+    const findExe = (dir) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isFile() && e.name.toLowerCase() === 'rclone.exe') return p;
+        if (e.isDirectory()) { const f = findExe(p); if (f) return f; }
+      }
+      return null;
+    };
+    const inner = findExe(extract);
+    if (!inner) throw new Error('rclone.exe not found inside zip');
     fs.copyFileSync(inner, rcloneExe);
     fs.rmSync(extract, { recursive: true, force: true });
     fs.unlinkSync(zip);
